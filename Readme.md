@@ -1,28 +1,72 @@
 # Proyecto **excel2database**
 
-Programa ejemplo en Java que vuelca un archivo Excel a una base de datos MySQL.
+Programa en Java que vuelca un archivo Excel a una base de datos MySQL.
 
 Este programa genérico en java (proyecto Maven) es un ejercicio simple que vuelca un libro Excel (xlsx) a una base de datos (MySQL) y viceversa. El programa lee la configuración de la base de datos de un fichero "properties" de Java y luego, con apache POI, leo las hojas, el nombre de cada hoja será el nombre de las tablas, la primera fila de cada hoja será el nombre de los atributos de cada tabla (hoja) y para saber el tipo de dato, tendré que preguntar a la segunda fila qué tipo de dato tiene.
 
 Procesamos el fichero Excel y creamos una estructura de datos con la información siguiente: La estructura principal es el libro, que contiene una lista de tablas y cada tabla contiene tuplas nombre del campo y tipo de dato.
 
+El flujo general es el siguiente:
 
-## 📊 Ejecución del programa
+1. Se carga la configuración de la base de datos desde un archivo `config.properties`.  
+2. Se lee el archivo Excel y se genera una estructura de datos con las tablas y tipos detectados.  
+3. Se crean las tablas en MySQL si no existen.  
+4. Se insertan los datos del Excel en la base de datos.  
+5. Se exportan los datos de la base de datos a un nuevo archivo Excel (`salida.xlsx`).
 
-Se ejecuta desde línea de comandos:
+
+## Ejecutando el programa desde línea de comandos (Ubuntu/Linux)
+
+### 1. Compilación con Maven
+
+Desde la raíz del proyecto, ejecutar:
 
 ```bash
-java -jar target/excel2database-1.0-SNAPSHOT-jar-with-dependencies.jar -f datos/personas.xlsx -db agenda
+mvn clean package
 ```
 
-Pasos que realiza:
+El archivo JAR se generará en:
 
-1. Conecta con MySQL usando `config.properties`.  
-2. Lee el archivo Excel y genera un modelo de tablas en memoria.  
-3. Crea las tablas si no existen.  
-4. Inserta los datos del Excel en las tablas.  
-5. Exporta la base de datos completa a `datos/salida.xlsx`.  
+```
+target/excel2database-1.0-SNAPSHOT-jar-with-dependencies.jar
+```
 
+### 2. Crear un script ejecutable
+
+Para poder ejecutar el programa desde cualquier carpeta con el comando `excel2database`, crea un script en `/usr/local/bin`:
+
+```bash
+sudo nano /usr/local/bin/excel2database
+```
+
+Contenido del script:
+
+```bash
+#!/bin/bash
+JAR_PATH="tu_ruta_absoluta"
+java -jar "$JAR_PATH" "$@"
+```
+
+Dar permisos de ejecución:
+
+```bash
+sudo chmod +x /usr/local/bin/excel2database
+```
+
+### 3. Ejecutar el programa
+
+Ejemplo de uso:
+
+```bash
+excel2database -f datos/personas.xlsx -db agenda
+```
+
+**Parámetros:**
+
+- `-f`: ruta al fichero Excel a importar.
+- `-db`: nombre de la base de datos donde se crearán las tablas.
+
+> Asegúrate de que el archivo Excel existe en la ruta indicada o usa la ruta absoluta.
 
 ---
 
@@ -30,43 +74,22 @@ Pasos que realiza:
 
 - Java 21 o superior  
 - Maven 3.8+  
-- MySQL 8+ (o MariaDB compatible)  
-- Docker (opcional, para levantar MySQL y Adminer rápidamente)  
+- MySQL 8+ o MariaDB  
+- (Opcional) Docker, para levantar MySQL y Adminer rápidamente  
 
-Las dependencias necesarias se gestionan desde Maven (`pom.xml`): Apache POI, MySQL Connector/J, Log4j.
+Dependencias principales (gestionadas en `pom.xml`):
 
----
-
-## Instalación y compilación
-
-1. Clonar el proyecto o descargar el código.  
-2. Ejecutar Maven para compilar y generar el JAR con dependencias:
-
-```bash
-mvn clean package
-```
-
-Se generará:
-
-```
-target/excel2database-1.0-SNAPSHOT-jar-with-dependencies.jar
-```
+- Apache POI  
+- MySQL Connector/J  
+- Log4j  
 
 ---
-
-
-
-## Cómo crear este proyecto maven desde cero
-
-Instalamos las dependencias Maven:
-
-* apache poi
-* apache poi ooxml
-* mysql 
 
 ## El archivo de propiedades (`config.properties`)
 
 Creamos el archivo **`config.properties`**:
+
+El programa obtiene los parámetros de conexión a MySQL desde un archivo `config.properties`, que debe colocarse en el directorio de trabajo.
 
 ```bash
 user=root
@@ -84,6 +107,8 @@ serverTimezone=Europe/Madrid
 allowPublicKeyRetrieval=true
 ```
 
+**Aviso:**
+
 En producción **jamás** debemos de usar estos parámetros:
 
 * `useSSL=false`: No encripta la conexión.
@@ -95,7 +120,18 @@ En este proyecto se utiliza **Apache POI** para analizar las celdas de un archiv
 
 Cada celda se inspecciona con `cell.getCellType()` y se traduce a un tipo de dato de nuestro modelo `FieldType` (`INTEGER`, `DECIMAL`, `STRING`, `DATE`, `BOOLEAN`). Las fechas se detectan con `DateUtil.isCellDateFormatted(cell)`.
 
-El código de referencia del proyecto sería similar a este:
+### Tipos detectados (`CellType`)
+
+| Tipo      | Significado                          |
+|------------|--------------------------------------|
+| NUMERIC    | Número (entero, decimal o fecha)     |
+| STRING     | Texto                                |
+| BOOLEAN    | Verdadero/Falso                      |
+| FORMULA    | Celda con fórmula                    |
+| BLANK      | Celda vacía                          |
+| ERROR      | Celda con error                      |
+
+Ejemplo de implementación del método `inferType`:
 
 ```java
 private static FieldType inferType(Cell cell) {
@@ -157,3 +193,9 @@ Consultas de ejemplo:
 SELECT * FROM `personas` LIMIT 50;
 SELECT * FROM `personas` LIMIT 5 OFFSET 10;
 ```
+
+---
+
+## Licencia
+
+Este proyecto es de uso académico y libre para fines educativos.
