@@ -1,4 +1,4 @@
-# Proyecto excel2database
+# Proyecto **excel2database**
 
 Programa ejemplo en Java que vuelca un archivo Excel a una base de datos MySQL.
 
@@ -7,13 +7,52 @@ Este programa genérico en java (proyecto Maven) es un ejercicio simple que vuel
 Procesamos el fichero Excel y creamos una estructura de datos con la información siguiente: La estructura principal es el libro, que contiene una lista de tablas y cada tabla contiene tuplas nombre del campo y tipo de dato.
 
 
-Uso del programa:
+## 📊 Ejecución del programa
+
+Se ejecuta desde línea de comandos:
 
 ```bash
-excel2database -f fichero.xlsx -db agenda
+java -jar target/excel2database-1.0-SNAPSHOT-jar-with-dependencies.jar -f datos/personas.xlsx -db agenda
 ```
 
-## Instalando Java para que funcione
+Pasos que realiza:
+
+1. Conecta con MySQL usando `config.properties`.  
+2. Lee el archivo Excel y genera un modelo de tablas en memoria.  
+3. Crea las tablas si no existen.  
+4. Inserta los datos del Excel en las tablas.  
+5. Exporta la base de datos completa a `datos/salida.xlsx`.  
+
+
+---
+
+## Requisitos
+
+- Java 21 o superior  
+- Maven 3.8+  
+- MySQL 8+ (o MariaDB compatible)  
+- Docker (opcional, para levantar MySQL y Adminer rápidamente)  
+
+Las dependencias necesarias se gestionan desde Maven (`pom.xml`): Apache POI, MySQL Connector/J, Log4j.
+
+---
+
+## Instalación y compilación
+
+1. Clonar el proyecto o descargar el código.  
+2. Ejecutar Maven para compilar y generar el JAR con dependencias:
+
+```bash
+mvn clean package
+```
+
+Se generará:
+
+```
+target/excel2database-1.0-SNAPSHOT-jar-with-dependencies.jar
+```
+
+---
 
 
 
@@ -25,7 +64,7 @@ Instalamos las dependencias Maven:
 * apache poi ooxml
 * mysql 
 
-## El archivo de propiedades
+## El archivo de propiedades (`config.properties`)
 
 Creamos el archivo **`config.properties`**:
 
@@ -52,154 +91,69 @@ En producción **jamás** debemos de usar estos parámetros:
 
 ## Detectando qué tipo de dato hay con Apache POI
 
-Con **Apache POI** puedes inspeccionar el **tipo de dato almacenado en una celda de Excel (.xlsx)** y actuar según corresponda. Cuando trabajas con una celda (`Cell`), POI te permite preguntar su tipo con:
+En este proyecto se utiliza **Apache POI** para analizar las celdas de un archivo Excel (.xlsx) y determinar su tipo de dato, que se traducirá automáticamente a tipos SQL para crear la base de datos.
+
+Cada celda se inspecciona con `cell.getCellType()` y se traduce a un tipo de dato de nuestro modelo `FieldType` (`INTEGER`, `DECIMAL`, `STRING`, `DATE`, `BOOLEAN`). Las fechas se detectan con `DateUtil.isCellDateFormatted(cell)`.
+
+El código de referencia del proyecto sería similar a este:
 
 ```java
-cell.getCellType()
-```
-
-Esto devuelve un valor del enum `CellType`, que puede ser:
-
-| Tipo (`CellType`) | Significado                                                             |
-| ----------------- | ----------------------------------------------------------------------- |
-| `NUMERIC`         | Número (entero o decimal, o incluso fecha/hora si el formato lo indica) |
-| `STRING`          | Texto                                                                   |
-| `BOOLEAN`         | Verdadero/Falso                                                         |
-| `FORMULA`         | Celda con una fórmula                                                   |
-| `BLANK`           | Celda vacía                                                             |
-| `ERROR`           | Celda con error                                                         |
-
-
-Excel almacena las **fechas y horas como números** (un número de días desde el 1/1/1900).
-Para distinguirlas, Apache POI ofrece un método:
-
-```java
-DateUtil.isCellDateFormatted(cell)
-```
-
-Si devuelve `true`, el contenido es una **fecha o una hora**, y puedes obtenerla así:
-
-```java
-Date fecha = cell.getDateCellValue();
-```
-
-Si no, puedes tratarlo como número:
-
-```java
-double valor = cell.getNumericCellValue();
-```
-
-En Excel, todos los números se almacenan como double internamente. No existe distinción “formal” entre enteros y decimales dentro del archivo. Por eso, Apache POI siempre te devuelve NUMERIC y cell.getNumericCellValue() da un double. Como Excel no distingue formalmente entre ellos: ambos son `NUMERIC`, podemos comprobarlo fácilmente así:
-
-```java
-double valor = cell.getNumericCellValue();
-if (valor == Math.floor(valor)) {
-    System.out.println("Entero: " + (int) valor);
-} else {
-    System.out.println("Decimal: " + valor);
-}
-```
-
-Un ejemplo de cómo hacer la detección sería:
-
-```java
-
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.ss.usermodel.DateUtil;
-
-public class ExcelUtils {
-
-    private static final double EPSILON = 1e-10;
-
-    /**
-     * Devuelve un String indicando el tipo de dato de la celda.
-     * Puede ser: Entero, Decimal, Texto, Booleano, Fecha, Vacía, Fórmula, Error
-     */
-    public static String getTipoDato(Cell cell) {
-        if (cell == null) {
-            return "Vacía";
-        }
-
-        switch (cell.getCellType()) {
-            case STRING:
-                return "Texto";
-
-            case NUMERIC:
-                if (DateUtil.isCellDateFormatted(cell)) {
-                    return "Fecha";
-                } else {
-                    double valor = cell.getNumericCellValue();
-                    if (Math.abs(valor - Math.floor(valor)) < EPSILON) {
-                        return "Entero";
-                    } else {
-                        return "Decimal";
-                    }
-                }
-
-            case BOOLEAN:
-                return "Booleano";
-
-            case FORMULA:
-                // Puedes decidir si quieres evaluar la fórmula o solo indicar que es fórmula
-                return "Fórmula";
-
-            case BLANK:
-                return "Vacía";
-
-            case ERROR:
-                return "Error";
-
-            default:
-                return "Desconocido";
-        }
+private static FieldType inferType(Cell cell) {
+    switch (cell.getCellType()) {
+        case NUMERIC:
+            if (DateUtil.isCellDateFormatted(cell)) return FieldType.DATE;
+            double val = cell.getNumericCellValue();
+            return (val == Math.floor(val)) ? FieldType.INTEGER : FieldType.DECIMAL;
+        case BOOLEAN:
+            return FieldType.BOOLEAN;
+        case STRING:
+            String s = cell.getStringCellValue().trim().toLowerCase();
+            if (s.equals("true") || s.equals("false")) return FieldType.BOOLEAN;
+            try {
+                Double.parseDouble(s);
+                return s.contains(".") ? FieldType.DECIMAL : FieldType.INTEGER;
+            } catch (NumberFormatException e) {
+                return FieldType.STRING;
+            }
+        default:
+            return FieldType.STRING;
     }
 }
-
 ```
+
+Este método es utilizado por `ExcelReader.readExcel(String filePath)` para generar el modelo `WorkbookModel` que luego se usa para crear tablas y volcar datos en la base de datos.
 
 ## Apéndice: Repaso de SQL
 
-Para crear una base de datos en MySQL hacemos:
-
-```sql
-create database `agenda`;
-```
-
-Para borrar una base de datos en MySQL hacemos:
-
-```sql 
-drop database `agenda`;
-```
-
+Para crear la base de datos utilizada en este proyecto:
 
 ```sql
 CREATE DATABASE `agenda` COLLATE 'utf16_spanish_ci';
 ```
 
-Crear una tabla de personas:
+Crear la tabla de ejemplo `personas`:
 
 ```sql
 CREATE TABLE `personas` (
-  `nombre` varchar(100) NOT NULL,
-  `apellidos` varchar(300) NOT NULL,
-  `email` varchar(100),
-  `telefono` varchar(12),
-  `genero` enum('FEMENINO','MASCULINO','NEUTRO','OTRO') NOT NULL,
-  `id` int NOT NULL AUTO_INCREMENT PRIMARY KEY
-) ENGINE='InnoDB';
+  `nombre` VARCHAR(100) NOT NULL,
+  `apellidos` VARCHAR(300) NOT NULL,
+  `email` VARCHAR(100),
+  `telefono` VARCHAR(12),
+  `genero` ENUM('FEMENINO','MASCULINO','NEUTRO','OTRO') NOT NULL,
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY
+) ENGINE=InnoDB;
+```
 
+Insertar un registro de ejemplo:
 
+```sql
+INSERT INTO `personas` (`nombre`, `apellidos`, `email`, `telefono`, `genero`)
+VALUES ('Juan', 'Sin Miedo', 'juan@sinmiedo.com', '+34555123456', 'OTRO');
+```
 
-INSERT INTO `personas` (
-    `nombre`, `apellidos`, 
-    `email`, `telefono`, 
-    `genero`)
-VALUES (
-    'Juan', 'Sin Miedo', 
-    'juan@sinmiedo.com', '+34555123456', 
-    'OTRO');
+Consultas de ejemplo:
 
+```sql
 SELECT * FROM `personas` LIMIT 50;
-
 SELECT * FROM `personas` LIMIT 5 OFFSET 10;
 ```
