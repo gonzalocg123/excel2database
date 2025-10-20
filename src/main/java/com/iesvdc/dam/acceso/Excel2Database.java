@@ -57,39 +57,33 @@ public class Excel2Database {
             System.exit(1);
         }
 
-        try {
-            // Configuración base
-            Properties props = Config.getProperties("config.properties");
-            String host = props.getProperty("host", "localhost");
-            String port = props.getProperty("port", "3306");
-            String user = props.getProperty("user", "root");
-            String password = props.getProperty("password", "");
-
-            // Conexión a MySQL (nombre BD dinámico)
-            String url = "jdbc:mysql://" + host + ":" + port + "/" + dbName + "?serverTimezone=UTC";
-            try (Connection conexion = DriverManager.getConnection(url, user, password)) {
-                System.out.println("Conectado correctamente a la base de datos: " + dbName);
-
-                // Leer Excel y generar modelo
-                System.out.println("\nLeyendo el fichero Excel: " + excelFile + " ...");
-                WorkbookModel workbook = ExcelReader.readExcel(excelFile);
-                System.out.println(workbook.toString());
-
-                // Crear tablas en BD
-                System.out.println("Creando tablas en la base de datos...");
-                DatabaseCreator.createDatabaseFromWorkbook(conexion, workbook);
-
-                // Insertar datos
-                System.out.println("Insertando datos en la base de datos...");
-                DatabaseInserter.insertDataFromExcel(conexion, workbook, excelFile);
-
-                // Exportar BD a Excel
-                System.out.println("Exportando base de datos a Excel...");
-                String outputPath = "datos/salida.xlsx";
-                ExcelWriter.exportToExcel(conexion, outputPath);
-
-                System.out.println("\n--- FIN DEL PROGRAMA ---");
+        try (Connection conexion = Conexion.getConnection()) {
+            if (conexion == null) {
+                System.err.println("No se pudo establecer conexión con la base de datos.");
+                System.exit(1);
             }
+
+            System.out.println("Conectado correctamente a la base de datos.");
+
+            // Leer Excel y generar modelo
+            System.out.println("\nLeyendo el fichero Excel: " + excelFile + " ...");
+            WorkbookModel workbook = ExcelReader.readExcel(excelFile);
+            System.out.println(workbook.toString());
+
+            // Crear tablas en BD
+            System.out.println("Creando tablas en la base de datos...");
+            DatabaseCreator.createDatabaseFromWorkbook(conexion, workbook);
+
+            // Insertar datos
+            System.out.println("Insertando datos en la base de datos...");
+            DatabaseInserter.insertDataFromExcel(conexion, workbook, excelFile);
+
+            // Exportar BD a Excel
+            System.out.println("Exportando base de datos a Excel...");
+            String outputPath = "datos/salida.xlsx";
+            ExcelWriter.exportToExcel(conexion, outputPath);
+
+            System.out.println("\n--- FIN DEL PROGRAMA ---");
 
         } catch (Exception e) {
             System.err.println("Error general: " + e.getMessage());
