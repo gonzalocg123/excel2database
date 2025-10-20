@@ -90,62 +90,41 @@ public class DatabaseInserter {
         return sb.toString();
     }
 
-    private static void fillPreparedStatement(PreparedStatement pstmt, Row row, List<FieldModel> fields) throws SQLException {
-        for (int i = 0; i < fields.size(); i++) {
-            FieldModel field = fields.get(i);
-            Cell cell = row.getCell(i);
-
-            if (cell == null) {
-                pstmt.setObject(i + 1, null);
-                continue;
-            }
-
-            try {
-                switch (field.getType()) {
-                    case INTEGER:
-                        if (cell.getCellType() == CellType.NUMERIC) {
-                            pstmt.setInt(i + 1, (int) cell.getNumericCellValue());
-                        } else {
-                            pstmt.setInt(i + 1, Integer.parseInt(cell.getStringCellValue().trim()));
-                        }
-                        break;
-
-                    case DECIMAL:
-                        if (cell.getCellType() == CellType.NUMERIC) {
-                            pstmt.setDouble(i + 1, cell.getNumericCellValue());
-                        } else {
-                            pstmt.setDouble(i + 1, Double.parseDouble(cell.getStringCellValue().trim()));
-                        }
-                        break;
-
-                    case BOOLEAN:
-                        if (cell.getCellType() == CellType.BOOLEAN) {
-                            pstmt.setBoolean(i + 1, cell.getBooleanCellValue());
-                        } else {
-                            String val = cell.getStringCellValue().trim().toLowerCase();
-                            pstmt.setBoolean(i + 1, val.equals("true") || val.equals("1") || val.equals("sí") || val.equals("si"));
-                        }
-                        break;
-
-                    case DATE:
-                        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-                            pstmt.setDate(i + 1, new java.sql.Date(cell.getDateCellValue().getTime()));
-                        } else {
-                            pstmt.setString(i + 1, cell.getStringCellValue());
-                        }
-                        break;
-
-                    case STRING:
-                    default:
-                        cell.setCellType(CellType.STRING);
-                        pstmt.setString(i + 1, cell.getStringCellValue().trim());
-                }
-
-            } catch (Exception e) {
-                System.err.println("Error procesando celda (" + field.getName() + "): " + e.getMessage());
-                pstmt.setObject(i + 1, null); // evita parar el insert
-            }
+    private static Object getCellValue(Cell cell, FieldType type) {
+    try {
+        switch (type) {
+            case INTEGER:
+                return (cell.getCellType() == CellType.NUMERIC)
+                        ? (int) cell.getNumericCellValue()
+                        : Integer.parseInt(cell.getStringCellValue().trim());
+            case DECIMAL:
+                return (cell.getCellType() == CellType.NUMERIC)
+                        ? cell.getNumericCellValue()
+                        : Double.parseDouble(cell.getStringCellValue().trim());
+            case BOOLEAN:
+                return (cell.getCellType() == CellType.BOOLEAN)
+                        ? cell.getBooleanCellValue()
+                        : cell.getStringCellValue().trim().equalsIgnoreCase("true");
+            case DATE:
+                return (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell))
+                        ? new java.sql.Date(cell.getDateCellValue().getTime())
+                        : cell.getStringCellValue();
+            case STRING:
+            default:
+                cell.setCellType(CellType.STRING);
+                return cell.getStringCellValue().trim();
         }
+    } catch (Exception e) {
+        return null;
     }
+}
+
+    private static void fillPreparedStatement(PreparedStatement pstmt, Row row, List<FieldModel> fields) throws SQLException {
+    for (int i = 0; i < fields.size(); i++) {
+        Cell cell = row.getCell(i);
+        Object value = (cell != null) ? getCellValue(cell, fields.get(i).getType()) : null;
+        pstmt.setObject(i + 1, value);
+    }
+}
 
 }

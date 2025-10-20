@@ -41,23 +41,13 @@ public class DatabaseCreator {
      * Genera la sentencia SQL CREATE TABLE para una tabla.
      */
     private static String generateCreateTableSQL(TableModel table) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("CREATE TABLE IF NOT EXISTS ").append(table.getName()).append(" (\n");
-
-        for (int i = 0; i < table.getFields().size(); i++) {
-            FieldModel field = table.getFields().get(i);
-
-            sb.append("   ").append(field.getName()).append(" ").append(mapFieldType(field.getType()));
-
-            if (i < table.getFields().size() - 1)
-                sb.append(",\n");
-            else
-                sb.append("\n");
-        }
-
-        sb.append(");");
-        return sb.toString();
+        String columns = table.getFields().stream()
+                .map(f -> f.getName() + " " + mapFieldType(f.getType()))
+                .reduce((a, b) -> a + ",\n   " + b)
+                .orElse("");
+        return "CREATE TABLE IF NOT EXISTS " + table.getName() + " (\n   " + columns + "\n);";
     }
+
 
     /**
      * Traduce los tipos del modelo a tipos SQL.
