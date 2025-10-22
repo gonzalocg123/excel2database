@@ -1,32 +1,15 @@
 package com.iesvdc.dam.acceso;
 
 import java.sql.Connection;
+import java.util.Scanner;
 
 import com.iesvdc.dam.acceso.conexion.Conexion;
-
 import com.iesvdc.dam.acceso.excelutil.ExcelReader;
 import com.iesvdc.dam.acceso.excelutil.ExcelWriter;
 import com.iesvdc.dam.acceso.modelo.WorkbookModel;
 import com.iesvdc.dam.acceso.dbutil.DatabaseCreator;
 import com.iesvdc.dam.acceso.dbutil.DatabaseInserter;
 
-
-/**
- * Este programa genérico en java (proyecto Maven) es un ejercicio 
- * simple que vuelca un libro Excel (xlsx) a una base de datos (MySQL) 
- * y viceversa. El programa lee la configuración de la base de datos 
- * de un fichero "properties" de Java y luego, con apache POI, leo 
- * las hojas, el nombre de cada hoja será el nombre de las tablas, 
- * la primera fila de cada hoja será el nombre de los atributos de 
- * cada tabla (hoja) y para saber el tipo de dato, tendré que 
- * preguntar a la segunda fila qué tipo de dato tiene. 
- * 
- * Procesamos el fichero Excel y creamos una estructura de datos 
- * con la información siguiente: La estructura principal es el libro, 
- * que contiene una lista de tablas y cada tabla contiene tuplas 
- * nombre del campo y tipo de dato.
- *
- */
 public class Excel2Database {
 
     public static void main(String[] args) {
@@ -55,36 +38,59 @@ public class Excel2Database {
             System.exit(1);
         }
 
-        try (Connection conexion = Conexion.getConnection(dbName)) {
-            if (conexion == null) {
-                System.err.println("No se pudo establecer conexión con la base de datos.");
-                System.exit(1);
-            }
+        try ( Scanner sc = new Scanner(System.in)) {
 
-            System.out.println("Conectado correctamente a la base de datos.");
+                System.out.println("\n¿Qué deseas hacer?");
+                System.out.println("1. Importar Excel → Base de Datos");
+                System.out.println("2. Exportar Base de Datos → Excel");
+                System.out.print("Selecciona una opción 1 o 2: ");
+                String opcion = sc.nextLine().trim();
 
-            // Leer Excel y generar modelo
-            System.out.println("\nLeyendo el fichero Excel: " + excelFile + " ...");
-            WorkbookModel workbook = ExcelReader.readExcel(excelFile);
-            System.out.println(workbook.toString());
+                try (Connection conexion = Conexion.getConnection(dbName)) {
 
-            // Crear tablas en BD
-            System.out.println("Creando tablas en la base de datos...");
-            DatabaseCreator.createDatabaseFromWorkbook(conexion, workbook);
-
-            // Insertar datos
-            System.out.println("Insertando datos en la base de datos...");
-            DatabaseInserter.insertDataFromExcel(conexion, workbook, excelFile);
-
-            // Exportar BD a Excel
-            System.out.println("Exportando base de datos a Excel...");
-            String outputPath = "datos/salida.xlsx";
-            ExcelWriter.exportToExcel(conexion, outputPath, dbName);
-
+                    if (conexion == null) {
+                        System.err.println("No se pudo establecer conexión con la base de datos.");
+                        System.exit(1);
+                    }
+                    
+                    switch (opcion) {
+                        case "1" -> {
+                            System.out.println("\n--- Importando Excel → Base de Datos ---");
+                            importarExcel(excelFile, conexion);
+                        }
+                        
+                        case "2" -> {
+                            System.out.println("\n-- Exportando Base de Datos → Excel ---");
+                            exportarExcel(conexion, dbName);
+                        }
+                        
+                        default -> System.err.println("Opción no válida. Debes elegir 1 o 2.");
+                    }
+                    
+                } catch (Exception e) {
+                    System.err.println("Error general: " + e.getMessage());
+                }
             System.out.println("\n--- FIN DEL PROGRAMA ---");
-
-        } catch (Exception e) {
-            System.err.println("Error general: " + e.getMessage());
         }
+
+    }
+
+    private static void importarExcel(String excelFile, Connection conexion) throws Exception {
+        System.out.println("Leyendo el fichero Excel: " + excelFile + " ...");
+        WorkbookModel workbook = ExcelReader.readExcel(excelFile);
+        System.out.println(workbook);
+
+        System.out.println("Creando tablas en la base de datos...");
+        DatabaseCreator.createDatabaseFromWorkbook(conexion, workbook);
+
+        System.out.println("Insertando datos...");
+        DatabaseInserter.insertDataFromExcel(conexion, workbook, excelFile);
+
+        System.out.println("Importación completada correctamente.");
+    }
+
+    private static void exportarExcel(Connection conexion, String dbName) throws Exception {
+        String outputPath = "datos/salida.xlsx";
+        ExcelWriter.exportToExcel(conexion, outputPath, dbName);
     }
 }
