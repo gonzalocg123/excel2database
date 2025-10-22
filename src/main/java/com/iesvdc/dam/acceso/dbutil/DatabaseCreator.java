@@ -53,19 +53,13 @@ public class DatabaseCreator {
      * Traduce los tipos del modelo a tipos SQL.
      */
     private static String mapFieldType(FieldType type) {
-        switch (type) {
-            case INTEGER:
-                return "INT";
-            case DECIMAL:
-                return "DECIMAL(10,2)";
-            case STRING:
-                return "VARCHAR(100)";
-            case DATE:
-                return "DATE";
-            case BOOLEAN:
-                return "BOOLEAN";
-            default:
-                return "VARCHAR(100)";
-        }
+        return switch (type) {
+            case INTEGER -> "INT";
+            case DECIMAL -> "DECIMAL(10,2)";
+            case STRING -> "VARCHAR(100)";
+            case DATE -> "DATE";
+            case BOOLEAN -> "BOOLEAN";
+            default -> "VARCHAR(100)";
+        };
     }
 }

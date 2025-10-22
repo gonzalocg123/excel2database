@@ -3,6 +3,7 @@ package com.iesvdc.dam.acceso.conexion;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 // import java.sql.SQLException;
 import java.util.Properties;
 
@@ -34,18 +35,31 @@ public class Conexion {
       * @see java.sql.Connection
       * @see java.sql.DriverManager
       */
-    public static Connection getConnection() {
+    public static Connection getConnection(String dbName) {
         Properties props = Config.getProperties("config.properties");
         Connection conn=null;
+
+        String user = props.getProperty("user");
+        String password = props.getProperty("password");
         String cadenaConexion = 
             "jdbc:mysql://" + 
             props.getProperty("host")+ //host
             ":"+
             props.getProperty("port") // puerto
-            +"/"+ 
-            props.getProperty("database"); //base de datos
+            +"/";
+
         try {            
-            conn = DriverManager.getConnection(cadenaConexion, props);            
+            conn = DriverManager.getConnection(cadenaConexion, user, password);
+
+            try (Statement stmt = conn.createStatement()) {
+                stmt.executeUpdate("CREATE DATABASE IF NOT EXISTS " + dbName);
+                System.out.println("Base de datos '" + dbName + "' verificada/creada correctamente.");
+            }
+
+            conn.close();
+            String URL = cadenaConexion + dbName;
+            conn = DriverManager.getConnection(URL, user, password);
+            System.out.println("Conectado a la base de datos '" + dbName + "' correctamente.");            
         } catch (SQLException sqle) {
             System.err.println(
                 "Error al conectar a la base de datos: "+

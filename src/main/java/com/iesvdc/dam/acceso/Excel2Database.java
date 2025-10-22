@@ -55,7 +55,7 @@ public class Excel2Database {
             System.exit(1);
         }
 
-        try (Connection conexion = Conexion.getConnection()) {
+        try (Connection conexion = Conexion.getConnection(dbName)) {
             if (conexion == null) {
                 System.err.println("No se pudo establecer conexión con la base de datos.");
                 System.exit(1);
@@ -79,7 +79,7 @@ public class Excel2Database {
             // Exportar BD a Excel
             System.out.println("Exportando base de datos a Excel...");
             String outputPath = "datos/salida.xlsx";
-            ExcelWriter.exportToExcel(conexion, outputPath);
+            ExcelWriter.exportToExcel(conexion, outputPath, dbName);
 
             System.out.println("\n--- FIN DEL PROGRAMA ---");
 

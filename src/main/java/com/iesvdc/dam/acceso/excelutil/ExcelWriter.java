@@ -3,12 +3,10 @@ package com.iesvdc.dam.acceso.excelutil;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.sql.*;
-import java.util.Properties;
 
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
-import com.iesvdc.dam.acceso.conexion.Config;
 
 public class ExcelWriter {
 
@@ -19,13 +17,10 @@ public class ExcelWriter {
      * @param conn conexión abierta a la base de datos
      * @param outputPath ruta del fichero Excel de salida
      */
-    public static void exportToExcel(Connection conn, String outputPath) {
+    public static void exportToExcel(Connection conn, String outputPath, String dbName) {
         try (Workbook workbook = new XSSFWorkbook()) {
             DatabaseMetaData meta = conn.getMetaData();
 
-            // obtenemos todas las tablas del esquema actual
-            Properties props = Config.getProperties("config.properties");
-            String dbName = props.getProperty("database");
             ResultSet tables = meta.getTables(dbName, null, "%", new String[]{"TABLE"});
 
             while (tables.next()) {
