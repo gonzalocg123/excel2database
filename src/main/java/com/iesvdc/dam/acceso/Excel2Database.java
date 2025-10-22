@@ -1,17 +1,15 @@
 package com.iesvdc.dam.acceso;
 
 import java.sql.Connection;
-import java.util.Properties;
 
 import com.iesvdc.dam.acceso.conexion.Conexion;
-import com.iesvdc.dam.acceso.conexion.Config;
+
 import com.iesvdc.dam.acceso.excelutil.ExcelReader;
 import com.iesvdc.dam.acceso.excelutil.ExcelWriter;
 import com.iesvdc.dam.acceso.modelo.WorkbookModel;
 import com.iesvdc.dam.acceso.dbutil.DatabaseCreator;
 import com.iesvdc.dam.acceso.dbutil.DatabaseInserter;
 
-import java.sql.DriverManager;
 
 /**
  * Este programa genérico en java (proyecto Maven) es un ejercicio 
@@ -87,7 +85,6 @@ public class Excel2Database {
 
         } catch (Exception e) {
             System.err.println("Error general: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 }

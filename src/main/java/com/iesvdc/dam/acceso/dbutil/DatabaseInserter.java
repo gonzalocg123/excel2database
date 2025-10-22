@@ -96,11 +96,11 @@ public class DatabaseInserter {
             case INTEGER:
                 return (cell.getCellType() == CellType.NUMERIC)
                         ? (int) cell.getNumericCellValue()
-                        : Integer.parseInt(cell.getStringCellValue().trim());
+                        : Integer.valueOf(cell.getStringCellValue().trim());
             case DECIMAL:
                 return (cell.getCellType() == CellType.NUMERIC)
                         ? cell.getNumericCellValue()
-                        : Double.parseDouble(cell.getStringCellValue().trim());
+                        : Double.valueOf(cell.getStringCellValue().trim());
             case BOOLEAN:
                 return (cell.getCellType() == CellType.BOOLEAN)
                         ? cell.getBooleanCellValue()
@@ -114,7 +114,7 @@ public class DatabaseInserter {
                 cell.setCellType(CellType.STRING);
                 return cell.getStringCellValue().trim();
         }
-    } catch (Exception e) {
+    } catch (NumberFormatException e) {
         return null;
     }
 }

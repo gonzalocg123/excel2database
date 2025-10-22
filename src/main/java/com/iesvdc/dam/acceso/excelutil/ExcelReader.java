@@ -79,26 +79,30 @@ public class ExcelReader {
 
     private static FieldType inferType(Cell cell) {
         switch (cell.getCellType()) {
-            case NUMERIC:
+            case NUMERIC -> {
                 if (DateUtil.isCellDateFormatted(cell)) {
                     return FieldType.DATE;
                 }
                 double val = cell.getNumericCellValue();
                 return (val == Math.floor(val)) ? FieldType.INTEGER : FieldType.DECIMAL;
-            case BOOLEAN:
+            }
+            case BOOLEAN -> {
                 return FieldType.BOOLEAN;
-            case STRING:
+            }
+            case STRING -> {
                 String s = cell.getStringCellValue().trim().toLowerCase();
                 if (s.equals("true") || s.equals("false")) return FieldType.BOOLEAN;
                 try {
-                    Double.parseDouble(s);
+                    Double.valueOf(s);
                     return s.contains(".") ? FieldType.DECIMAL : FieldType.INTEGER;
                 } catch (NumberFormatException e) {
                     // no es número
                 }
                 return FieldType.STRING;
-            default:
+            }
+            default -> {
                 return FieldType.STRING;
+            }
         }
     }
 }
