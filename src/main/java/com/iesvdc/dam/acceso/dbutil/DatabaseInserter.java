@@ -19,13 +19,13 @@ public class DatabaseInserter {
 
     /**
      * Inserta los datos del Excel en las tablas del modelo.
-     * @param conexion Conexión activa a la base de datos
-     * @param workbookModel Modelo del libro (tablas y campos)
+     * @param conexion Conexión a la base de datos
+     * @param workbookModel Modelo del libro
      * @param excelPath Ruta del fichero Excel original
      */
     public static void insertDataFromExcel(Connection conexion, WorkbookModel workbookModel, String excelPath) {
         if (conexion == null || workbookModel == null) {
-            System.err.println("Error: conexión o modelo nulos.");
+            System.err.println("Error de conexión o modelo workbook nulo.");
             return;
         }
 
@@ -36,7 +36,8 @@ public class DatabaseInserter {
                 Sheet sheet = excelWorkbook.getSheetAt(i);
                 TableModel tableModel = workbookModel.getTables().get(i);
 
-                if (sheet == null) continue;
+                // Saltar si la hoja o el modelo de tabla es nulo
+                if (tableModel == null || sheet == null) continue;
 
                 System.out.println("Insertando datos en la tabla: " + tableModel.getName());
 
@@ -44,11 +45,15 @@ public class DatabaseInserter {
                 String insertSQL = buildInsertSQL(tableModel);
                 try (PreparedStatement pstmt = conexion.prepareStatement(insertSQL)) {
 
-                    // Recorrer filas (empezando en la 2ª, índice 1)
+                    // Recorrer filas empezando desde la segunda fila del Excel
                     Iterator<Row> rowIterator = sheet.iterator();
-                    if (rowIterator.hasNext()) rowIterator.next(); // Saltar encabezados
 
+                    // Saltar la primeraa fila 
+                    if (rowIterator.hasNext()) rowIterator.next();
+                    
+                    // Contador de filas insertadas
                     int rowCount = 0;
+
                     while (rowIterator.hasNext()) {
                         Row row = rowIterator.next();
                         fillPreparedStatement(pstmt, row, tableModel.getFields());
@@ -56,7 +61,9 @@ public class DatabaseInserter {
                         rowCount++;
                     }
 
+                    System.out.println("------------------------------------------------------------");
                     System.out.println(rowCount + " registros insertados en " + tableModel.getName() + ".\n");
+                    System.out.println("------------------------------------------------------------");
 
                 } catch (SQLException e) {
                     System.err.println("Error insertando datos en " + tableModel.getName() + ": " + e.getMessage());
@@ -68,8 +75,7 @@ public class DatabaseInserter {
         }
     }
 
-    // ---------------------- MÉTODOS AUXILIARES ----------------------
-
+    // Genera la sentencia SQL INSERT para una tabla.
     private static String buildInsertSQL(TableModel table) {
         StringBuilder sb = new StringBuilder("INSERT INTO ");
         sb.append(table.getName()).append(" (");
@@ -90,6 +96,7 @@ public class DatabaseInserter {
         return sb.toString();
     }
 
+    // Obtiene el valor de una celda según su tipo.
     private static Object getCellValue(Cell cell, FieldType type) {
     try {
         switch (type) {
@@ -119,6 +126,7 @@ public class DatabaseInserter {
     }
 }
 
+    // Rellena el PreparedStatement con los valores de la fila.
     private static void fillPreparedStatement(PreparedStatement pstmt, Row row, List<FieldModel> fields) throws SQLException {
     for (int i = 0; i < fields.size(); i++) {
         Cell cell = row.getCell(i);

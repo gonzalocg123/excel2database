@@ -55,11 +55,6 @@ public class ExcelWriter {
                         }
                     }
 
-                    // Autoajuste de columnas
-                    for (int i = 0; i < columnCount; i++) {
-                        sheet.autoSizeColumn(i);
-                    }
-
                 } catch (SQLException e) {
                     System.err.println("Error exportando tabla " + tableName + ": " + e.getMessage());
                 }
@@ -70,7 +65,9 @@ public class ExcelWriter {
                 workbook.write(fos);
             }
 
+            System.out.println("------------------------------------------------------------");
             System.out.println("Exportación completada. Archivo generado en: " + outputPath);
+            System.out.println("------------------------------------------------------------");
 
         } catch (SQLException | IOException e) {
             System.err.println("Error general en la exportación: " + e.getMessage());

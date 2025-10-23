@@ -27,13 +27,13 @@ public class ExcelReader {
                 String tableName = sheet.getSheetName();
                 TableModel table = new TableModel(tableName);
 
-                // Leer cabeceras (nombres de columnas)
+                // Leer la primera fila para obtener los nombres de las columnas
                 Row headerRow = sheet.getRow(0);
                 if (headerRow == null) continue;
 
                 int columnCount = headerRow.getPhysicalNumberOfCells();
 
-                // Analizar las celdas de datos (a partir de la fila 1)
+                // Analizar las celdas de datos para conseguir tipos de datos
                 Map<Integer, FieldType> detectedTypes = new HashMap<>();
 
                 for (int c = 0; c < columnCount; c++) {
@@ -60,7 +60,7 @@ public class ExcelReader {
                     }
                 }
 
-                // Crear los FieldModel a partir de las cabeceras y tipos inferidos
+                // Crear los FieldModel a partir de las cabeceras y tipos detectados
                 for (int c = 0; c < columnCount; c++) {
                     String columnName = headerRow.getCell(c).getStringCellValue();
                     FieldType type = detectedTypes.getOrDefault(c, FieldType.STRING);
@@ -96,7 +96,7 @@ public class ExcelReader {
                     Double.valueOf(s);
                     return s.contains(".") ? FieldType.DECIMAL : FieldType.INTEGER;
                 } catch (NumberFormatException e) {
-                    // no es número
+                    // No es un número
                 }
                 return FieldType.STRING;
             }

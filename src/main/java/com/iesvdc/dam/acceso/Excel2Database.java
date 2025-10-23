@@ -46,6 +46,7 @@ public class Excel2Database {
                 System.out.print("Selecciona una opción 1 o 2: ");
                 String opcion = sc.nextLine().trim();
 
+                // Establecer conexión a la base de datos
                 try (Connection conexion = Conexion.getConnection(dbName)) {
 
                     if (conexion == null) {
@@ -53,6 +54,7 @@ public class Excel2Database {
                         System.exit(1);
                     }
                     
+                    // Ejecutar la opción seleccionada
                     switch (opcion) {
                         case "1" -> {
                             System.out.println("\n--- Importando Excel → Base de Datos ---");
@@ -75,6 +77,7 @@ public class Excel2Database {
 
     }
 
+    // Realiza la importación del Excel a la base de datos
     private static void importarExcel(String excelFile, Connection conexion) throws Exception {
         System.out.println("Leyendo el fichero Excel: " + excelFile + " ...");
         WorkbookModel workbook = ExcelReader.readExcel(excelFile);
@@ -89,6 +92,7 @@ public class Excel2Database {
         System.out.println("Importación completada correctamente.");
     }
 
+    // Realiza la exportación de la base de datos al Excel
     private static void exportarExcel(Connection conexion, String dbName) throws Exception {
         String outputPath = "datos/salida.xlsx";
         ExcelWriter.exportToExcel(conexion, outputPath, dbName);

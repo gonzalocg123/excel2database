@@ -14,7 +14,7 @@ public class DatabaseCreator {
     /**
      * Crea las tablas definidas en el WorkbookModel.
      *
-     * @param conexion Conexión abierta a la base de datos MySQL
+     * @param conexion Conexión a la base de datos MySQL
      * @param workbook Modelo del libro Excel
      */
     public static void createDatabaseFromWorkbook(Connection conexion, WorkbookModel workbook) {
