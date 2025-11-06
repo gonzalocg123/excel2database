@@ -7,15 +7,25 @@ import java.sql.*;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
-
+/**
+ * Clase responsable de exportar el contenido de una base de datos MySQL a un archivo Excel (.xlsx).
+ * <p>
+ * Cada tabla de la base de datos se representa como una hoja en el libro Excel.
+ * Las columnas se corresponden con los campos de la tabla, y cada fila con un registro.
+ * </p>
+ *
+ * @see java.sql.Connection
+ * @see java.sql.DatabaseMetaData
+ * @see org.apache.poi.ss.usermodel.Workbook
+ */
 public class ExcelWriter {
 
     /**
-     * Exporta todas las tablas de la base de datos a un archivo Excel (.xlsx)
-     * Cada hoja del libro representa una tabla.
+     * Exporta todas las tablas de una base de datos a un archivo Excel.
      *
-     * @param conn conexión abierta a la base de datos
-     * @param outputPath ruta del fichero Excel de salida
+     * @param conn      conexión activa a la base de datos
+     * @param outputPath ruta del archivo Excel de salida (.xlsx)
+     * @param dbName    nombre de la base de datos a exportar
      */
     public static void exportToExcel(Connection conn, String outputPath, String dbName) {
         try (Workbook workbook = new XSSFWorkbook()) {

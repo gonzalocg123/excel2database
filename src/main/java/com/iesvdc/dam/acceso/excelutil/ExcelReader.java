@@ -16,7 +16,12 @@ import java.util.*;
  * Las filas siguientes contienen los datos.
  */
 public class ExcelReader {
-
+    /**
+     * Lee un archivo Excel y genera un modelo estructurado en memoria.
+     *
+     * @param filePath ruta completa del archivo Excel (.xlsx)
+     * @return un objeto {@link WorkbookModel} que contiene las tablas y sus campos detectados
+     */
     public static WorkbookModel readExcel(String filePath) {
         List<TableModel> tables = new ArrayList<>();
 
@@ -77,6 +82,13 @@ public class ExcelReader {
         return new WorkbookModel(tables);
     }
 
+    /**
+     * Detecta el tipo de dato más adecuado para una celda determinada.
+     *
+     * @param cell celda del archivo Excel
+     * @return tipo de campo detectado según el contenido de la celda
+     * @see FieldType
+     */
     private static FieldType inferType(Cell cell) {
         switch (cell.getCellType()) {
             case NUMERIC -> {

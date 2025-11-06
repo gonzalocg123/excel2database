@@ -4,15 +4,27 @@ import java.util.List;
 
 
 /**
- * El modelo que almacena el libro o lista de tablas.
+ * Representa un libro Excel en memoria, conteniendo múltiples tablas.
+ *
+ * @see TableModel
  */
 public class WorkbookModel {
     private final List<TableModel> tables;
 
+    /**
+     * Constructor de un libro de tablas.
+     *
+     * @param tables lista de {@link TableModel} que contiene el libro
+     */
     public WorkbookModel(List<TableModel> tables) {
         this.tables = tables;
     }
 
+    /**
+     * Obtiene la lista de tablas del libro.
+     *
+     * @return lista de {@link TableModel}
+     */
     public List<TableModel> getTables() {
         return tables;
     }

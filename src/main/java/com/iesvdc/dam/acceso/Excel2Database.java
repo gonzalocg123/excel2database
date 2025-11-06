@@ -8,15 +8,43 @@ import java.util.List;
 import java.util.Scanner;
 
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
 
 import com.iesvdc.dam.acceso.conexion.Conexion;
 import com.iesvdc.dam.acceso.excelutil.ExcelReader;
 import com.iesvdc.dam.acceso.excelutil.ExcelWriter;
 import com.iesvdc.dam.acceso.modelo.*;
 
+
+/**
+ * Aplicación principal para importar datos desde un archivo Excel a MySQL
+ * o exportar datos de MySQL a Excel.
+ * 
+ * @author Gonzalo Chica Godino
+ * @version 1.0
+ * <p>
+ * La aplicación se ejecuta desde línea de comandos con los argumentos:
+ * </p>
+ * <ul>
+ *     <li>{@code -f <archivo.xlsx>} : Archivo Excel de entrada</li>
+ *     <li>{@code -db <nombreBD>}   : Nombre de la base de datos MySQL</li>
+ * </ul>
+ *
+ * <p>Ofrece opciones al usuario mediante consola para importar o exportar datos.</p>
+ *
+ * @see Conexion
+ * @see ExcelReader
+ * @see ExcelWriter
+ * @see WorkbookModel
+ */
 public class Excel2Database {
 
+    /**
+     * Método principal que inicia la aplicación.
+     *
+     * @param args argumentos de línea de comandos:
+     *             {@code -f <archivo.xlsx>} para especificar archivo Excel,
+     *             {@code -db <nombreBD>} para especificar la base de datos
+     */
     public static void main(String[] args) {
         System.out.println("INICIANDO Excel2Database");
 
@@ -78,7 +106,12 @@ public class Excel2Database {
         }
     }
 
-    // Importar Excel a base de datos
+    /**
+     * Importa un archivo Excel a la base de datos.
+     *
+     * @param excelFile ruta del archivo Excel de entrada
+     * @param conexion  conexión activa a la base de datos
+     */
     private static void importarExcel(String excelFile, Connection conexion) throws Exception {
         System.out.println("Leyendo el fichero Excel: " + excelFile + " ...");
         WorkbookModel workbook = ExcelReader.readExcel(excelFile);
@@ -93,13 +126,24 @@ public class Excel2Database {
         System.out.println("Importación completada correctamente.");
     }
 
-    // Exportar base de datos a Excel
+
+    /**
+     * Exporta los datos de la base de datos a un archivo Excel.
+     *
+     * @param conexion conexión activa a la base de datos
+     * @param dbName   nombre de la base de datos a exportar
+     */
     private static void exportarExcel(Connection conexion, String dbName) throws Exception {
         String outputPath = "datos/salida.xlsx";
         ExcelWriter.exportToExcel(conexion, outputPath, dbName);
     }
 
-    
+    /**
+     * Crea tablas en la base de datos a partir del modelo leído del Excel.
+     *
+     * @param conexion conexión activa a la base de datos
+     * @param workbook modelo de libro Excel con las tablas y campos
+     */
     private static void createTablesFromWorkbook(Connection conexion, WorkbookModel workbook) {
         if (conexion == null) {
             System.err.println("Error: conexión nula.");
@@ -120,6 +164,12 @@ public class Excel2Database {
         }
     }
 
+    /**
+     * Genera la sentencia SQL {@code CREATE TABLE} para una tabla.
+     *
+     * @param table modelo de tabla
+     * @return sentencia SQL para crear la tabla
+     */
     private static String generateCreateTableSQL(TableModel table) {
         String columns = table.getFields().stream()
                 .map(f -> f.getName() + " " + mapFieldType(f.getType()))
@@ -128,6 +178,12 @@ public class Excel2Database {
         return "CREATE TABLE IF NOT EXISTS " + table.getName() + " (\n   " + columns + "\n);";
     }
 
+    /**
+     * Mapea el tipo de dato de {@link FieldType} a un tipo SQL compatible.
+     *
+     * @param type tipo de campo
+     * @return tipo SQL como cadena
+     */
     private static String mapFieldType(FieldType type) {
         return switch (type) {
             case INTEGER -> "INT";
@@ -139,7 +195,13 @@ public class Excel2Database {
         };
     }
 
-    
+    /**
+     * Inserta los datos del archivo Excel en la base de datos.
+     *
+     * @param conexion      conexión activa
+     * @param workbookModel modelo del libro Excel
+     * @param excelPath     ruta del archivo Excel
+     */
     private static void insertDataFromExcel(Connection conexion, WorkbookModel workbookModel, String excelPath) {
         if (conexion == null || workbookModel == null) {
             System.err.println("Error de conexión o modelo workbook nulo.");
@@ -183,6 +245,12 @@ public class Excel2Database {
         }
     }
 
+    /**
+     * Construye una sentencia SQL {@code INSERT INTO} para la tabla.
+     *
+     * @param table tabla a insertar datos
+     * @return sentencia SQL con parámetros {@code ?} para PreparedStatement
+     */
     private static String buildInsertSQL(TableModel table) {
         StringBuilder sb = new StringBuilder("INSERT INTO ");
         sb.append(table.getName()).append(" (");
@@ -202,6 +270,13 @@ public class Excel2Database {
         return sb.toString();
     }
 
+    /**
+     * Obtiene el valor de una celda Excel convertido al tipo correspondiente de la tabla.
+     *
+     * @param cell celda del Excel
+     * @param type tipo de campo esperado
+     * @return valor convertido; {@code null} si no se puede convertir
+     */
     private static Object getCellValue(Cell cell, FieldType type) {
         try {
             switch (type) {
@@ -231,6 +306,14 @@ public class Excel2Database {
         }
     }
 
+
+    /**
+     * Rellena un PreparedStatement con los valores de una fila Excel.
+     *
+     * @param pstmt  PreparedStatement a rellenar
+     * @param row    fila del Excel
+     * @param fields lista de campos de la tabla
+     */
     private static void fillPreparedStatement(PreparedStatement pstmt, Row row, List<FieldModel> fields) throws SQLException {
         for (int i = 0; i < fields.size(); i++) {
             Cell cell = row.getCell(i);

@@ -5,6 +5,9 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Properties;
 
+/**
+ * Clase para gestionar la conexión con la base de datos MySQL.
+ */
 public class Config {
 
     /**

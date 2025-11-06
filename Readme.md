@@ -6,7 +6,39 @@ Este programa genérico en java (proyecto Maven) es un ejercicio simple que vuel
 
 Procesamos el fichero Excel y creamos una estructura de datos con la información siguiente: La estructura principal es el libro, que contiene una lista de tablas y cada tabla contiene tuplas nombre del campo y tipo de dato.
 
-El flujo general es el siguiente:
+---
+
+## Índice
+
+1. [Descripción](#descripción)  
+2. [Flujo del programa](#flujo-del-programa)  
+3. [Requisitos](#requisitos)  
+4. [Instalación y compilación](#instalación-y-compilación)  
+5. [Ejecutando con Docker](#ejecutando-con-docker)  
+6. [Archivo de configuración `config.properties`](#archivo-de-configuración-configproperties)  
+7. [Detección de tipos con Apache POI](#detección-de-tipos-con-apache-poi)  
+8. [SQL de ejemplo](#sql-de-ejemplo)  
+9. [Capturas de pantalla](#capturas-de-pantalla)
+10. [Conclusión](#conclusión) 
+
+---
+
+## Descripción
+
+El programa hace lo siguiente:
+
+1. Lee la configuración de la base de datos desde `config.properties`.  
+2. Analiza un archivo Excel (`.xlsx`) y construye un modelo de datos interno:  
+   - Cada hoja → tabla en MySQL  
+   - Primera fila → nombres de columnas  
+   - Segunda fila → tipos de datos (INTEGER, DECIMAL, STRING, DATE, BOOLEAN)  
+3. Crea las tablas en la base de datos si no existen.  
+4. Inserta los datos del Excel en la base de datos.  
+5. Exporta los datos de la base de datos a un nuevo archivo Excel (`salida.xlsx`).  
+
+---
+
+## Flujo del programa
 
 1. Se carga la configuración de la base de datos desde un archivo `config.properties`.  
 2. Se lee el archivo Excel y se genera una estructura de datos con las tablas y tipos detectados.  
@@ -14,8 +46,24 @@ El flujo general es el siguiente:
 4. Se insertan los datos del Excel en la base de datos.  
 5. Se exportan los datos de la base de datos a un nuevo archivo Excel (`salida.xlsx`).
 
+---
 
-## Ejecutando el programa desde línea de comandos (Ubuntu/Linux)
+## Requisitos
+
+- **Java 21** o superior  
+- **Maven 3.8+**  
+- **MySQL 8+** o MariaDB  
+- (Opcional) **Docker**, para levantar MySQL y Adminer rápidamente  
+
+Dependencias principales (gestionadas en `pom.xml`):
+
+- Apache POI (para manejar Excel)  
+- MySQL Connector/J  
+- Log4j  
+
+---
+
+## Instalación y compilación
 
 ### 1. Compilación con Maven
 
@@ -70,22 +118,27 @@ excel2database -f datos/personas.xlsx -db agenda
 
 ---
 
-## Requisitos
+## Ejecutando con Docker
 
-- Java 21 o superior  
-- Maven 3.8+  
-- MySQL 8+ o MariaDB  
-- (Opcional) Docker, para levantar MySQL y Adminer rápidamente  
+Puedes levantar MySQL y Adminer fácilmente con Docker:
 
-Dependencias principales (gestionadas en `pom.xml`):
+```bash
+docker run --name mysql-db -e MYSQL_ROOT_PASSWORD=root -p 3306:3306 -d mysql:8
+docker run --name adminer -p 8080:8080 --link mysql-db:db -d adminer
+```
 
-- Apache POI  
-- MySQL Connector/J  
-- Log4j  
+- Adminer: `http://localhost:8080`  
+- Conexión MySQL: host=`localhost`, port=`3306`, usuario=`root`, password=`root`  
+
+Después de levantar MySQL, crea la base de datos `agenda`:
+
+```sql
+CREATE DATABASE agenda COLLATE 'utf16_spanish_ci';
+```
 
 ---
 
-## El archivo de propiedades (`config.properties`)
+## Archivo de configuración `config.properties`
 
 Creamos el archivo **`config.properties`**:
 
@@ -114,7 +167,9 @@ En producción **jamás** debemos de usar estos parámetros:
 * `useSSL=false`: No encripta la conexión.
 * `allowPublicKeyRetrieval=true`: No comprueba el certificado (como el candado rojo del navegador)
 
-## Detectando qué tipo de dato hay con Apache POI
+---
+
+## Detección de tipos con Apache POI
 
 En este proyecto se utiliza **Apache POI** para analizar las celdas de un archivo Excel (.xlsx) y determinar su tipo de dato, que se traducirá automáticamente a tipos SQL para crear la base de datos.
 
@@ -159,7 +214,7 @@ private static FieldType inferType(Cell cell) {
 
 Este método es utilizado por `ExcelReader.readExcel(String filePath)` para generar el modelo `WorkbookModel` que luego se usa para crear tablas y volcar datos en la base de datos.
 
-## Apéndice: Repaso de SQL
+## SQL de ejemplo
 
 Para crear la base de datos utilizada en este proyecto:
 
@@ -196,6 +251,34 @@ SELECT * FROM `personas` LIMIT 5 OFFSET 10;
 
 ---
 
-## Licencia
+## Capturas de pantalla
 
-Este proyecto es de uso académico y libre para fines educativos.
+**Excel de entrada (`personas.xlsx`)**
+
+![Excel Entrada](imagenes/entrada.png)
+
+**Ejecutando el programa en Linux**
+
+```bash
+excel2database -f datos/personas.xlsx -db agenda
+```
+
+![Ejecución Terminal](imagenes/terminal.png)
+
+**Adminer mostrando tabla `personas`**
+
+![Adminer](imagenes/adminer.png)
+
+**Excel de salida (`salida.xlsx`)**
+
+![Excel Salida](imagenes/salida.png)
+
+---
+
+## Conclusión
+
+Este proyecto es un **ejercicio completo de Java + MySQL + Apache POI**, útil para:
+
+- Aprender a automatizar importación/exportación de datos  
+- Practicar Maven y gestión de dependencias  
+- Introducción a Docker para levantar servicios de bases de datos rápidamente

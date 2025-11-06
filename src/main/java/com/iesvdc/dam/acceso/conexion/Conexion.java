@@ -7,6 +7,17 @@ import java.sql.Statement;
 // import java.sql.SQLException;
 import java.util.Properties;
 
+/**
+ * Clase encargada de gestionar la conexión con una base de datos MySQL.
+ * <p>
+ * Utiliza un archivo de propiedades (por defecto {@code config.properties})
+ * para obtener los parámetros de conexión (host, puerto, usuario, contraseña, etc.).
+ * </p>
+ *
+ * @see java.sql.Connection
+ * @see java.sql.DriverManager
+ * @see com.iesvdc.dam.acceso.conexion.Config
+ */
 public class Conexion {
     
     /**
@@ -28,8 +39,6 @@ public class Conexion {
       * @return un objeto {@link java.sql.Connection} si la conexión se establece correctamente;
       *         {@code null} si ocurre algún error durante el proceso.
       *
-      * @throws SecurityException si el acceso al fichero de propiedades está restringido
-      *         por el sistema de seguridad de Java.
       *
       * @see java.util.Properties
       * @see java.sql.Connection
