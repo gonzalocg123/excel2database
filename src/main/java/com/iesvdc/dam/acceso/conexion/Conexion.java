@@ -62,7 +62,7 @@ public class Conexion {
 
             try (Statement stmt = conn.createStatement()) {
                 stmt.executeUpdate("CREATE DATABASE IF NOT EXISTS " + dbName);
-                System.out.println("Base de datos '" + dbName + "' verificada/creada correctamente.");
+                System.out.println("Base de datos '" + dbName + "' verificada o creada correctamente.");
             }
 
             conn.close();
